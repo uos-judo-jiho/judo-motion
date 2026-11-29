@@ -1,6 +1,7 @@
 /** Public ids. Data files are typed against these, so a typo anywhere is a compile error. */
 export const TECHNIQUE_IDS = [
   "seoi-nage",
+  "o-goshi",
   "uchi-mata",
   "osoto-gari",
   "ko-uchi-gari-v1",

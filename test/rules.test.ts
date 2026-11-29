@@ -56,23 +56,30 @@ for (const tech of TECHNIQUES) {
         along(q.toriArms.l.c, q.ukeArms.r) < 4,
         `left hand off the sleeve at ${t.toFixed(2)}`,
       );
-      const lapel = q.uke.at(10, 3.3, -1.4),
-        gap = dist(q.toriArms.r.c, lapel),
-        next = tech.keys.findIndex((k) => k.t > t),
-        folded = [tech.keys[next - 1], tech.keys[next]].some(
-          (k) => k?.toriGrip.r === "collar",
+      const next = tech.keys.findIndex((k) => k.t > t),
+        grips = [tech.keys[next - 1], tech.keys[next]].map(
+          (k) => k?.toriGrip.r,
+        ),
+        folded = grips.includes("collar"),
+        // Lapel grips are checked against the lapel itself; other grips against where they aim.
+        onLapel = grips.every((g) => !g || g === "lapel" || g === "collar"),
+        gap = dist(
+          q.toriArms.r.c,
+          onLapel ? q.uke.at(10, 3.3, -1.4) : q.toriTargets.r,
         );
       // With uke on tori's back the lapel sits against tori's own shoulder. The rig has no wrist,
       // so a hand held there stops at the elbow's deepest bend, a little off the lapel.
       assert.ok(
         gap < (tech.slack ? 9 : folded ? 7.5 : 5),
-        `right hand ${gap.toFixed(1)} from the lapel at ${t.toFixed(2)}`,
+        `right hand ${gap.toFixed(1)} from its grip (${grips.join(" → ")}) at ${t.toFixed(2)}`,
       );
     });
     for (const k of tech.keys)
       if (k.t < tech.impact.t) {
-        assert.equal(k.toriGrip.l, "sleeve");
-        assert.ok(["lapel", "collar"].includes(k.toriGrip.r));
+        // The sleeve at the elbow, or nearer the wrist once it is drawn round in front (o-goshi).
+        assert.ok(["sleeve", "cuff"].includes(k.toriGrip.l));
+        // Lapel, the same grip folded in, or o-goshi's arm round the waist.
+        assert.ok(["lapel", "collar", "belt"].includes(k.toriGrip.r));
       }
   });
 
@@ -247,6 +254,31 @@ test("seoi-nage: feet are parallel, side by side, on a diagonal", () => {
   assert.ok(
     tori.toes[0] > 0.5 && tori.toes[2] < -0.5,
     `feet point to 11 o'clock, got [${tori.toes[0].toFixed(2)}, ${tori.toes[2].toFixed(2)}]`,
+  );
+});
+
+test("o-goshi: arm round the waist, uke's belly on tori's back, hand to the sleeve at the end", () => {
+  const tech = findTechnique("o-goshi")!,
+    kake = phase(tech, "걸기"),
+    s = solve(tech, kake),
+    [tori, uke] = [
+      capsules(s.tori, s.toriArms),
+      capsules(s.uke, s.ukeArms),
+    ].map((c) => c.find((p) => p.part === "torso")!);
+  // Uke's hips sit on tori's lower back; the thighs between them keep the cores a little apart.
+  const { dist: gap } = closest(tori, uke);
+  assert.ok(gap < tori.r + uke.r + 2.5, `trunks ${gap.toFixed(1)} apart`);
+  const back = sub(uke.a, s.tori.pelvis);
+  assert.ok(dot(back, s.tori.F) < 0, "uke is behind tori");
+  assert.ok(
+    dist(s.toriArms.r.c, s.uke.at(4.2, -4.8, -1.5)) < 3,
+    "right hand on the back of the belt",
+  );
+  // Released only once uke is nearly over.
+  const impact = solve(tech, tech.impact!.t);
+  assert.ok(
+    along(impact.toriArms.r.c, impact.ukeArms.r) < 4,
+    "right hand has joined the left on the sleeve",
   );
 });
 
