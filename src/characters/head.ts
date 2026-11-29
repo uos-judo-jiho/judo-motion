@@ -111,8 +111,8 @@ export function drawHead(
       if (c.beard) put(h(1.2, -3), h(2.6, -3.4), 1.9, 1.5, hair, hairD);
       for (const k of SIDES)
         put(
-          on(BALD, 1.4, 1 * sign(k), 0.3),
-          on(BALD, 1.4, 2 * sign(k), 0.3),
+          on(BALD, 1.4, 1.5 * sign(k), 0.3),
+          on(BALD, 1.4, 2.3 * sign(k), 0.3),
           0.6,
           0.6,
           hair,
