@@ -211,6 +211,8 @@ function gripPoint(
       return other.at(17, -0.8, 5.4);
     case "belt":
       return other.at(4.2, -4.8, -1.5 * k);
+    case "back":
+      return other.at(11, -5, -1 * k);
     case "elbow-wrap":
       return opposite
         ? add(
@@ -317,6 +319,9 @@ export function assemble(
   // Round the opponent's left flank, under the arm, to reach the back of the belt.
   const hug =
     (a.toriGrip.r === "belt" ? 1 - u : 0) + (b.toriGrip.r === "belt" ? u : 0);
+  // Over uke's left shoulder to the upper back.
+  const drape =
+    (a.toriGrip.r === "back" ? 1 - u : 0) + (b.toriGrip.r === "back" ? u : 0);
   const clasp =
     (a.toriGrip.l === "elbow-wrap" ? 1 - u : 0) +
     (b.toriGrip.l === "elbow-wrap" ? u : 0);
@@ -338,7 +343,12 @@ export function assemble(
               direction: unit(sub(uke.at(2, 0, -7.5), tori.shoulders.r)),
               weight: hug,
             }
-          : undefined,
+          : drape
+            ? {
+                direction: unit(sub(uke.at(15, 0, -5), tori.shoulders.r)),
+                weight: drape,
+              }
+            : undefined,
       ot.twist.r[0],
     ),
     l: solveArm(

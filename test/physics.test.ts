@@ -157,11 +157,14 @@ for (const tech of TECHNIQUES) {
             up = dot(upper, b.U);
           // Uchi-mata's raised elbow reaches back to the collar on purpose.
           if (k === "r" && b.elbowUp > 0.1) continue;
-          // O-goshi's right arm hugs uke round the waist, and uke ends up behind tori.
+          // O-goshi's right arm hugs uke round the waist, harai-goshi's reaches over the shoulder to
+          // uke's back, and uke ends up behind tori.
           const hugging =
             who === "tori" &&
             k === "r" &&
-            around(tech, t).some((key) => key.toriGrip.r === "belt");
+            around(tech, t).some((key) =>
+              ["belt", "back"].includes(key.toriGrip.r),
+            );
           // A hanging arm may trail back; one at shoulder height or above may not.
           assert.ok(
             forward > (hugging ? -0.85 : up < -0.3 ? -0.9 : -0.7),

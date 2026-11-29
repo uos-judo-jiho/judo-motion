@@ -78,8 +78,8 @@ for (const tech of TECHNIQUES) {
       if (k.t < tech.impact.t) {
         // The sleeve at the elbow, or nearer the wrist once it is drawn round in front (o-goshi).
         assert.ok(["sleeve", "cuff"].includes(k.toriGrip.l));
-        // Lapel, the same grip folded in, or o-goshi's arm round the waist.
-        assert.ok(["lapel", "collar", "belt"].includes(k.toriGrip.r));
+        // Lapel, the same grip folded in, o-goshi's arm round the waist, or harai-goshi's 틀어잡기.
+        assert.ok(["lapel", "collar", "belt", "back"].includes(k.toriGrip.r));
       }
   });
 
@@ -123,8 +123,9 @@ for (const tech of TECHNIQUES) {
       l[0][0] - r[0][1] < 0.06,
       `left follows at once, waited ${(l[0][0] - r[0][1]).toFixed(2)}`,
     );
-    // Uchi-mata sweeps off the planted left foot, so it may start exactly on landing; the others must overlap.
-    const slack = tech.id === "uchi-mata" ? 0.03 : -0.04;
+    // Uchi-mata and harai-goshi sweep off the planted left foot, so they may start exactly on landing;
+    // the others must overlap.
+    const slack = ["uchi-mata", "harai-goshi"].includes(tech.id) ? 0.03 : -0.04;
     if (r.length > 1)
       assert.ok(
         r[1][0] <= l[0][1] + slack,
@@ -280,6 +281,33 @@ test("o-goshi: arm round the waist, uke's belly on tori's back, hand to the slee
     along(impact.toriArms.r.c, impact.ukeArms.r) < 4,
     "right hand has joined the left on the sleeve",
   );
+});
+
+test("harai-goshi: 틀어잡기, the right leg brushes uke's right shin below the knee and sweeps up", () => {
+  const tech = findTechnique("harai-goshi")!,
+    kake = phase(tech, "걸기"),
+    s = solve(tech, kake);
+  assert.ok(
+    dist(s.toriArms.r.c, s.uke.at(11, -5, -1)) < 3,
+    "right hand on uke's back collar",
+  );
+  // Closest pass of tori's right shin to uke's right shin, below uke's knee.
+  let brush = Infinity;
+  steps(kake, kake + 0.2, (t) => {
+    const q = solve(tech, t),
+      { dist: d, t: at } = closest(
+        { a: q.tori.legs.r.b, b: q.tori.legs.r.c },
+        { a: q.uke.legs.r.b, b: q.uke.legs.r.c },
+      );
+    if (at > 0.05) brush = Math.min(brush, d);
+  });
+  assert.ok(
+    brush < 5.5,
+    `right leg passes ${brush.toFixed(1)} from uke's shin`,
+  );
+  const high = solve(tech, phase(tech, "걸기") + 0.3);
+  assert.ok(high.tori.legs.r.c[1] > 15, "the sweeping leg rises high");
+  assert.ok(high.tori.legs.l.c[1] < 3, "tori stands on the left foot");
 });
 
 test("uchi-mata: deep right step, elbow to the sky, right leg sweeps", () => {

@@ -2,6 +2,7 @@
 export const TECHNIQUE_IDS = [
   "seoi-nage",
   "o-goshi",
+  "harai-goshi",
   "uchi-mata",
   "osoto-gari",
   "ko-uchi-gari-v1",
