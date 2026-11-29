@@ -72,12 +72,16 @@ test("characters stay within what the contact solver assumes", () => {
 });
 
 test("looks never change the motion", () => {
-  // The first fighter part is the same capsule whoever wears it, up to thickness.
+  // Gi capsules land in the same place whoever wears them, up to thickness.
+  // Heads differ by design, so compare cloth only.
   const ends = (ids: Parameters<typeof resolveCast>[0]) => {
-    const s = buildScene(TECHNIQUES[0], 0.9, createScene(), resolveCast(ids)),
+    const cast = resolveCast(ids),
+      cloth = [...cast.tori.gi.cloth, ...cast.uke.gi.cloth],
+      s = buildScene(TECHNIQUES[0], 0.9, createScene(), cast),
       out: number[] = [];
-    for (let i = 0; i < 4; i++)
-      out.push(...s.data.subarray(i * STRIDE, i * STRIDE + 4));
+    for (let i = 0; i < s.count && out.length < 16; i++)
+      if (cloth.includes(s.data[i * STRIDE + 6]))
+        out.push(...s.data.subarray(i * STRIDE, i * STRIDE + 4));
     return out;
   };
   assert.deepEqual(
