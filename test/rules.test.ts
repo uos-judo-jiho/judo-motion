@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { SIDES, dot, length, sub, unit } from "../src/core/rig";
 import type { Limb, V3 } from "../src/core/rig";
-import { capsules, closest, contact } from "../src/core/physics";
+import { capsules, closest } from "../src/core/physics";
 import { solve } from "../src/core/scene";
 import type { Technique } from "../src/core/scene";
 import { findTechnique, TECHNIQUES, variantsOf } from "../src/techniques/index";
@@ -220,7 +220,8 @@ test("osoto-gari: tori reaps uke's right leg with the right leg", () => {
     for (const a of A)
       for (const b of B)
         if (/^r(Thigh|Shin)$/.test(a.part) && /^r(Thigh|Shin)$/.test(b.part))
-          gap = Math.min(gap, closest(a, b).dist - contact(a, b));
+          // Trouser surfaces meet; the solver lets legs press a little further into the cloth.
+          gap = Math.min(gap, closest(a, b).dist - (a.r + b.r));
     best = Math.min(best, gap);
     if (gap < 1.5) touching++;
   });
@@ -308,6 +309,26 @@ test("harai-goshi: 틀어잡기, the right leg brushes uke's right shin below th
   const high = solve(tech, phase(tech, "걸기") + 0.3);
   assert.ok(high.tori.legs.r.c[1] > 15, "the sweeping leg rises high");
   assert.ok(high.tori.legs.l.c[1] < 3, "tori stands on the left foot");
+});
+
+test("o-uchi-gari-v1: the right calf hooks uke's left calf from inside and reaps it outward", () => {
+  const tech = findTechnique("o-uchi-gari-v1")!,
+    kake = phase(tech, "걸기"),
+    s = solve(tech, kake),
+    foot = s.tori.legs.r.c,
+    ankle = s.uke.legs.l.c;
+  assert.ok(foot[0] < ankle[0], "behind uke's left ankle");
+  assert.ok(foot[2] > ankle[2], "on the inside of uke's left leg");
+  assert.ok(foot[1] < s.uke.legs.l.b[1], "below uke's knee");
+  const { dist: d } = closest(
+    { a: s.tori.legs.r.b, b: s.tori.legs.r.c },
+    { a: s.uke.legs.l.b, b: s.uke.legs.l.c },
+  );
+  assert.ok(d < 4.5, `calves ${d.toFixed(1)} apart`);
+  // Reaped clockwise: uke's left foot leaves the mat and swings outward.
+  const later = solve(tech, kake + 0.1).uke.legs.l.c;
+  assert.ok(later[1] > ankle[1] + 1.5, "uke's left foot lifts");
+  assert.ok(later[2] < ankle[2] - 1.5, "and swings outward");
 });
 
 test("uchi-mata: deep right step, elbow to the sky, right leg sweeps", () => {

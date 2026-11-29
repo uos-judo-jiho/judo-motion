@@ -93,9 +93,17 @@ export const collides = (a: Part, b: Part): boolean => {
   return true;
 };
 
-/** Distance at which two parts touch. A gripping arm sinks into the loose jacket, so it gets some slack. */
+const isLeg = (p: Part) => p.endsWith("Thigh") || p.endsWith("Shin");
+/**
+ * Distance at which two parts touch. A gripping arm sinks into the loose jacket, and legs that
+ * hook or interlock press into loose trousers, so both get some slack.
+ */
 export const contact = (A: Capsule, B: Capsule): number =>
-  A.r + B.r - (isArm(A.part) || isArm(B.part) ? 1.2 : 0);
+  A.r +
+  B.r -
+  (isArm(A.part) || isArm(B.part) || (isLeg(A.part) && isLeg(B.part))
+    ? 1.2
+    : 0);
 /** How far two capsules overlap beyond contact. */
 export const overlap = (A: Capsule, B: Capsule): number =>
   contact(A, B) - closest(A, B).dist;

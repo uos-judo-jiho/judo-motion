@@ -1,6 +1,7 @@
 import type { Technique } from "../core/scene";
 import { kesaGatame } from "./kesa-gatame";
 import { oGoshi } from "./o-goshi";
+import { oUchiGariV1 } from "./o-uchi-gari";
 import { haraiGoshi } from "./harai-goshi";
 import { koUchiGariV1, koUchiGariV2 } from "./ko-uchi-gari";
 import { osotoGari } from "./osoto-gari";
@@ -16,6 +17,7 @@ export const TECHNIQUES: Technique[] = [
   haraiGoshi,
   uchiMata,
   osotoGari,
+  oUchiGariV1,
   koUchiGariV1,
   koUchiGariV2,
   tomoeNage,
