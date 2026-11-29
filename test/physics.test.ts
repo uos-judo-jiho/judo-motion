@@ -2,7 +2,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { capsules, closest, collides, overlap } from "../src/core/physics";
-import { SIDES, carry, dot, length, sub, unit } from "../src/core/rig";
+import {
+  ELBOW_MAX_FLEX,
+  SIDES,
+  carry,
+  dot,
+  length,
+  sub,
+  unit,
+} from "../src/core/rig";
 import type { V3 } from "../src/core/rig";
 import { solve } from "../src/core/scene";
 import { TECHNIQUES, findTechnique } from "../src/techniques/index";
@@ -68,6 +76,53 @@ for (const tech of TECHNIQUES) {
           );
         }
     }));
+
+  test(`${tech.id}: elbows fold no further than an elbow can`, () =>
+    each(tech.duration, (t) => {
+      const s = solve(tech, t);
+      for (const [who, arms] of [
+        ["tori", s.toriArms],
+        ["uke", s.ukeArms],
+      ] as const)
+        for (const k of SIDES) {
+          const upper = unit(sub(arms[k].b, arms[k].a)),
+            fore = unit(sub(arms[k].c, arms[k].b)),
+            flex =
+              (Math.acos(Math.max(-1, Math.min(1, dot(upper, fore)))) * 180) /
+              Math.PI;
+          assert.ok(
+            flex <= ELBOW_MAX_FLEX + 0.5,
+            `${who} ${k} elbow folded ${flex.toFixed(0)} degrees at ${t.toFixed(2)}`,
+          );
+        }
+    }));
+
+  test(`${tech.id}: forearms stay out of their own trunk`, () => {
+    // Report the deepest frame, not the first one over the line.
+    let worst = { depth: -Infinity, at: "" };
+    each(tech.duration, (t) => {
+      const s = solve(tech, t);
+      for (const [who, b, arms] of [
+        ["tori", s.tori, s.toriArms],
+        ["uke", s.uke, s.ukeArms],
+      ] as const) {
+        const caps = capsules(b, arms),
+          torso = caps.find((c) => c.part === "torso")!;
+        for (const k of SIDES) {
+          const d = overlap(
+            caps.find((c) => c.part === `${k}Fore`)!,
+            torso,
+          );
+          if (d > worst.depth)
+            worst = { depth: d, at: `${who} ${k} at ${t.toFixed(2)}` };
+        }
+      }
+    });
+    assert.ok(
+      worst.depth < 1.5,
+      `forearm into own trunk by ${worst.depth.toFixed(2)}: ${worst.at}`,
+    );
+  });
 
   const impact = tech.impact;
   if (impact)

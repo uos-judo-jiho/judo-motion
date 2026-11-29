@@ -8,6 +8,7 @@ import type { Intent, Solved } from "./motion";
 import {
   ANKLE,
   BONES,
+  closest,
   MAX_REACH,
   SIDES,
   add,
@@ -15,6 +16,7 @@ import {
   length,
   noOffsets,
   sub,
+  trunkTwist,
   unit,
 } from "./rig";
 import type { Body, Limb, Offsets, Pair, Side, V3 } from "./rig";
@@ -79,30 +81,7 @@ export function capsules(b: Body, arms: Pair<Limb>): Capsule[] {
   return out;
 }
 
-/** Closest points between two segments: parameters along each and the vector from B to A. */
-export function closest(
-  A: Pick<Capsule, "a" | "b">,
-  B: Pick<Capsule, "a" | "b">,
-): { s: number; t: number; d: V3; dist: number } {
-  const u = sub(A.b, A.a),
-    v = sub(B.b, B.a),
-    w = sub(A.a, B.a);
-  const a = dot(u, u),
-    e = dot(v, v),
-    b = dot(u, v),
-    c = dot(u, w),
-    f = dot(v, w),
-    den = a * e - b * b;
-  const cl = (x: number) => Math.max(0, Math.min(1, x));
-  let s = a < 1e-9 ? 0 : den > 1e-9 ? cl((b * f - c * e) / den) : 0.5,
-    t = e < 1e-9 ? 0 : (b * s + f) / e;
-  if (t < 0 || t > 1) {
-    t = cl(t);
-    s = a < 1e-9 ? 0 : cl((b * t - c) / a);
-  }
-  const d = add(add(w, u, s), v, -t);
-  return { s, t, d, dist: length(d) };
-}
+export { closest } from "./rig";
 
 const isArm = (p: Part) => p.endsWith("Upper") || p.endsWith("Fore");
 /** Arms wrap around the opponent on purpose; they only have to stay out of the trunk and head. */
@@ -247,14 +226,23 @@ function relax(
           ]);
         }
     }
-    // A taut grip drags the two bodies together.
+    // A taut grip drags the two bodies together. A grip too close for the folded elbow pulls nothing.
     for (const side of SIDES) {
-      const pull = sub(s.toriTargets[side], s.toriArms[side].c);
-      if (length(pull) > (tech.slack ?? 0.3)) {
+      const arm = s.toriArms[side],
+        pull = sub(s.toriTargets[side], arm.c);
+      if (
+        length(pull) > (tech.slack ?? 0.3) &&
+        dot(pull, sub(arm.c, arm.a)) > 0
+      ) {
         shift(ot.root, pull, 0.06);
         shift(ot.spine, pull, 0.1);
         shift(ou.root, pull, -0.14);
       }
+    }
+    // Arms swing clear of their own trunk.
+    for (const side of SIDES) {
+      ot.twist[side][0] += trunkTwist(s.tori, side, s.toriArms[side]);
+      ou.twist[side][0] += trunkTwist(s.uke, side, s.ukeArms[side]);
     }
     floor(ot, s.tori, s.toriArms);
     floor(ou, s.uke, s.ukeArms);
