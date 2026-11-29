@@ -6,7 +6,16 @@ import type { CameraView } from "./camera";
 import { drawHead } from "../characters/head";
 import { DUST, IMPACT, LINE } from "./palette";
 import { solve } from "./physics";
-import { GROUND, SIDES, WORLD, add, mix, project, unit } from "./rig";
+import {
+  GROUND,
+  SIDES,
+  WORLD,
+  add,
+  mix,
+  project,
+  unit,
+  viewDepth,
+} from "./rig";
 import type { Limb, V2, V3 } from "./rig";
 import type { Technique } from "./types";
 
@@ -100,8 +109,8 @@ export function buildScene(
       rb,
       col,
       shade,
-      ca[2] + bias,
-      cb[2] + bias,
+      viewDepth(ca) + bias,
+      viewDepth(cb) + bias,
     );
   };
   const ball = (p: V3, r: number, col: number, shade?: number) =>
@@ -229,7 +238,7 @@ export function buildScene(
           1,
           who.belt,
           who.belt,
-          beltCenter[2],
+          viewDepth(beltCenter),
         );
         if (facing > -0.35) {
           put(at(3.2, 3.2, 0), at(-0.6, 4.2, 1.2), 0.7, 0.7, who.belt);
