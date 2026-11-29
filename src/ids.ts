@@ -5,6 +5,7 @@ export const TECHNIQUE_IDS = [
   "harai-goshi",
   "uchi-mata",
   "osoto-gari",
+  "o-uchi-gari-v1",
   "ko-uchi-gari-v1",
   "ko-uchi-gari-v2",
   "tomoe-nage",
@@ -12,7 +13,7 @@ export const TECHNIQUE_IDS = [
 ] as const;
 export type TechniqueId = (typeof TECHNIQUE_IDS)[number];
 /** Base names that stand for their first variant. */
-export type TechniqueBase = "ko-uchi-gari";
+export type TechniqueBase = "o-uchi-gari" | "ko-uchi-gari";
 export type TechniqueName = TechniqueId | TechniqueBase;
 
 export const CHARACTER_IDS = [
