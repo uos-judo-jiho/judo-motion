@@ -75,6 +75,12 @@ export const mix = (a: V3, b: V3, u: number): V3 => [
   lerp(a[2], b[2], u),
 ];
 export const project = (v: V3): V2 => [v[0], GROUND - v[1] + v[2] * PITCH];
+/**
+ * Distance toward the viewer along the line of sight. The camera looks slightly down, so a point
+ * that is higher is also nearer; comparing raw z lets a low muzzle or beard cover the eyes above it.
+ */
+export const viewDepth = (v: V3): number =>
+  (v[2] + v[1] * PITCH) / Math.hypot(1, PITCH);
 
 /**
  * Two-bone IK bending toward `pole`. Unreachable targets are clamped so bones never stretch, and

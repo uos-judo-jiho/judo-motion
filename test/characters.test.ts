@@ -12,7 +12,10 @@ import {
   resolveCast,
 } from "../src/characters/index";
 import { rasterize } from "../src/core/raster";
+import { project, viewDepth } from "../src/core/rig";
+import type { V3 } from "../src/core/rig";
 import {
+  DEPTH_SORTED_GROUP,
   MAX_PRIMS,
   STRIDE,
   buildScene,
@@ -154,5 +157,92 @@ test("uchi-mata keeps tori's navy hair visible throughout kake in side view", ()
       if (pixels[i + 3] && cast.tori.character.hair.includes(rgb)) count++;
     }
     assert.ok(count >= 30, `${time.toFixed(3)}: ${count} visible hair pixels`);
+  }
+});
+
+/** Stands in for the outline colour so eyes can be told apart from the outline. */
+const EYE = 0x00ff00;
+
+/** A lone head turned `yaw` degrees away from the camera, rasterized the way scenes draw heads. */
+function loneHead(character: (typeof CHARACTERS)[number], yaw: number) {
+  const a = (yaw * Math.PI) / 180,
+    turn = (v: V3): V3 => [
+      v[0] * Math.cos(a) + v[2] * Math.sin(a),
+      v[1],
+      -v[0] * Math.sin(a) + v[2] * Math.cos(a),
+    ];
+  const body = {
+    head: [48, 40, 0],
+    look: turn([0, 0, 1]),
+    up: [0, 1, 0],
+    headRight: turn([-1, 0, 0]),
+  } as unknown as Parameters<typeof drawHead>[1];
+  const scene = createScene();
+  const put: Pen["put"] = (p, q, ra, rb, col, shade = col) => {
+    const [ax, ay] = project(p),
+      [bx, by] = project(q);
+    scene.data.set(
+      [ax, ay, bx, by, ra, rb, col, 1 + DEPTH_SORTED_GROUP + 16],
+      scene.count * STRIDE,
+    );
+    scene.data.set(
+      [viewDepth(p), viewDepth(q), shade, LINE],
+      scene.count++ * STRIDE + 8,
+    );
+  };
+  drawHead(
+    { put, ball: (p, r, c, s) => put(p, p, r, r, c, s) },
+    body,
+    character,
+    EYE,
+  );
+  const px = rasterize(scene, 96);
+  /** Pixels of the given colours in the face band, left and right of the midline. */
+  return (colours: readonly number[], top = 0, bottom = 96) => {
+    const n = { left: 0, right: 0 };
+    for (let y = top; y < bottom; y++)
+      for (let x = 0; x < 96; x++) {
+        const i = (y * 96 + x) * 4,
+          c = (px[i] << 16) | (px[i + 1] << 8) | px[i + 2];
+        if (px[i + 3] && colours.includes(c)) n[x < 48 ? "left" : "right"]++;
+      }
+    return n;
+  };
+}
+
+const eyeColour = (c: (typeof CHARACTERS)[number]) =>
+  c.head === "panda" ? 0xffffff : c.head === "robot" ? c.accent! : EYE;
+
+test("faces turned toward the camera show both eyes; turned away, none", () => {
+  for (const c of CHARACTERS) {
+    // Below the antenna and ears, above the muzzle.
+    const band = [eyeColour(c)],
+      front = loneHead(c, 0)(band, 43, 50),
+      back = loneHead(c, 180)(band, 43, 50);
+    assert.ok(
+      front.left > 0 && front.right > 0,
+      `${c.id}: eyes from the front ${JSON.stringify(front)}`,
+    );
+    assert.equal(
+      back.left + back.right,
+      0,
+      `${c.id}: eyes show through the back of the head`,
+    );
+  }
+});
+
+test("hair frames the face from the front, not only from behind", () => {
+  for (const c of CHARACTERS) {
+    if (!["short", "ponytail", "bun", "curly"].includes(c.head)) continue;
+    const count = (yaw: number) => {
+        const n = loneHead(c, yaw)(c.hair);
+        return n.left + n.right;
+      },
+      front = count(0),
+      back = count(180);
+    assert.ok(
+      front >= back / 2,
+      `${c.id}: ${front} hair pixels from the front, ${back} behind`,
+    );
   }
 });

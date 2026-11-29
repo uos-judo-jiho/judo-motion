@@ -1,5 +1,9 @@
-/** Head styles, built around the head's centre from capsules. All fit the ~4.8 radius the contact solver assumes. */
-import { cameraDirection } from "../core/camera";
+/**
+ * Head styles, built around the head's centre from capsules. All fit the ~4.8 radius the contact solver assumes.
+ *
+ * Every stroke is drawn from every camera angle; the rasterizer's per-pixel depth decides what shows.
+ * Features sit on the surface they belong to, so they neither vanish into it nor stick out past its outline.
+ */
 import type { CameraView } from "../core/camera";
 import { SIDES, add, sign } from "../core/rig";
 import type { Body, V3 } from "../core/rig";
@@ -10,12 +14,42 @@ export interface Pen {
   ball: (p: V3, r: number, col: Rgb, shade?: Rgb) => void;
 }
 
+/** A capsule in head axes: [forward, up] at each end, centred on the head's midline. */
+interface Shell {
+  a: readonly [number, number];
+  b: readonly [number, number];
+  ra: number;
+  rb: number;
+}
+
+/** How far forward the shell's surface reaches at the given side offset and height. */
+export function surfaceAt(s: Shell, side: number, up: number): number {
+  let best = -Infinity;
+  for (let i = 0; i <= 16; i++) {
+    const k = i / 16,
+      fw = s.a[0] + (s.b[0] - s.a[0]) * k,
+      u = s.a[1] + (s.b[1] - s.a[1]) * k,
+      r = s.ra + (s.rb - s.ra) * k,
+      d = r * r - side * side - (up - u) ** 2;
+    if (d >= 0) best = Math.max(best, fw + Math.sqrt(d));
+  }
+  return best;
+}
+
+// Human heads: a face in front, a hair shell behind and above. Where they meet is the hairline.
+const FACE: Shell = { a: [1.0, 0], b: [0.9, -1.3], ra: 3.5, rb: 3.2 };
+const BALD: Shell = { a: [-0.8, 1], b: [0.5, -1.4], ra: 4.5, rb: 3.4 };
+const BEAR: Shell = { a: [-0.4, 0.6], b: [0.2, -1], ra: 4.6, rb: 4.2 };
+const CAT: Shell = { a: [-0.4, 0.5], b: [0.2, -1.1], ra: 4.5, rb: 4 };
+const ROBOT: Shell = { a: [0, 1.2], b: [0.1, -1.4], ra: 4.5, rb: 4.2 };
+
 export function drawHead(
   { put, ball }: Pen,
   body: Body,
   c: Character,
   line: Rgb,
-  view: CameraView,
+  // Kept for callers; the head no longer needs to know where the camera is.
+  _view?: CameraView,
 ): void {
   const { look, up, headRight } = body,
     [skin, skinD] = c.skin,
@@ -23,120 +57,113 @@ export function drawHead(
     accent = c.accent ?? skin;
   const h = (fw: number, u: number, sd = 0): V3 =>
     add(add(add(body.head, look, fw), up, u), headRight, sd);
-  const facing = cameraDirection(look, view)[2],
-    right = cameraDirection(headRight, view)[2],
-    toward = facing > 0.45,
-    away = facing < -0.45;
-  /** Sides of the face that can be seen. */
-  const seen = SIDES.filter((s) => facing * 2.6 + right * 2 * sign(s) > 0.7);
-  // Place the eyes on the cheeks’ forward surface so the skull cannot cover them.
-  const eyes = (col: Rgb, fw = 4.05, u = 0.15) => {
-    for (const s of seen)
-      put(
-        h(fw, u, 1.95 * sign(s)),
-        h(fw, u - 0.8, 1.95 * sign(s)),
-        0.68,
-        0.68,
-        col,
-      );
+  const shell = (s: Shell, col: Rgb, shade?: Rgb) =>
+    put(h(...s.a), h(...s.b), s.ra, s.rb, col, shade);
+  /** A point sunk `depth` into the shell's surface, so a small stroke there shows only from the front. */
+  const on = (s: Shell, u: number, sd: number, depth: number): V3 =>
+    h(surfaceAt(s, sd, u) - depth, u, sd);
+  const eyes = (s: Shell, col: Rgb, u = -0.2, sd = 1.6, r = 0.62) => {
+    for (const k of SIDES) {
+      const x = sd * sign(k);
+      put(on(s, u, x, r * 0.55), on(s, u - 0.7, x, r * 0.55), r, r, col);
+    }
   };
-  const skull = () => put(h(0.2, 0.7), h(0.5, -1.5), 4.1, 3.2, skin, skinD);
-  const nose = () => ball(h(4.3, -0.9), 0.75, skin);
   const ears = () => {
-    for (const s of SIDES)
-      if (facing < 0.45 && right * sign(s) > 0.5)
-        ball(h(-0.5, -0.95, 3.45 * sign(s)), 0.75, skinD);
+    for (const k of SIDES) ball(h(-0.5, -0.95, 3.2 * sign(k)), 0.75, skinD);
   };
-  // Keep the hair geometry attached to the head as it turns. Details such as
-  // eyes can be culled by view, but the cap itself should never switch shapes.
-  const hairCap = () => {
-    skull();
-    put(h(-2.4, -0.45), h(-1.8, 1.7), 2.35, 3.45, hair, hairD);
-    put(h(-1.5, 2.8), h(1.55, 3.15), 2.5, 2.35, hair, hairD);
-    if (!toward && !away) nose();
+  const nose = () => ball(h(4.2, -0.9), 0.7, skin, skinD);
+  // The hair shell sits behind the face; seen from the front only its top shows, as a fringe.
+  const hairCap = (r = 4.45) => {
+    ball(h(-0.6, 1.1), r, hair, hairD);
+    shell(FACE, skin, skinD);
+    nose();
   };
 
   switch (c.head) {
     case "short":
       hairCap();
-      eyes(line);
+      eyes(FACE, line);
       ears();
       break;
     case "ponytail":
       put(h(-4, 1.8), h(-6.4, -2.8), 1.8, 1, hair, hairD);
       ball(h(-4.2, 1.8), 1.3, 0xe05a6c);
       hairCap();
-      eyes(line);
+      eyes(FACE, line);
       ears();
       break;
     case "bun":
       ball(h(-2.2, 5), 2.2, hair, hairD);
       hairCap();
-      eyes(line);
+      eyes(FACE, line);
       ears();
       break;
     case "curly":
-      skull();
-      ball(h(-2.2, 0.8), 3.7, hair, hairD);
-      put(h(-1.2, 2.9, -1.25), h(0.15, 3.15, 1.3), 2.8, 2.65, hair, hairD);
-      ball(h(1.15, 3.25, -0.9), 2.1, hair, hairD);
-      if (!toward && !away) nose();
-      eyes(line);
+      hairCap(4.6);
+      ball(h(-1.4, 3, -1.6), 2.4, hair, hairD);
+      ball(h(-1.4, 3, 1.6), 2.4, hair, hairD);
+      ball(h(0.9, 3.1, -0.9), 2.1, hair, hairD);
+      eyes(FACE, line);
       break;
     case "bald":
-      put(h(-0.8, 1), h(0.5, -1.4), 4.5, 3.4, skin, skinD);
-      if (!toward && !away) nose();
-      if (c.beard && !away)
-        put(h(1.2, -3), h(2.6, -3.4), 1.9, 1.5, hair, hairD);
-      for (const s of seen)
-        put(h(2.9, 1.4, 1 * sign(s)), h(2.9, 1.4, 2 * sign(s)), 0.6, 0.6, hair);
-      eyes(line);
+      shell(BALD, skin, skinD);
+      nose();
+      if (c.beard) put(h(1.2, -3), h(2.6, -3.4), 1.9, 1.5, hair, hairD);
+      for (const k of SIDES)
+        put(
+          on(BALD, 1.4, 1.5 * sign(k), 0.3),
+          on(BALD, 1.4, 2.3 * sign(k), 0.3),
+          0.6,
+          0.6,
+          hair,
+        );
+      eyes(BALD, line);
       ears();
       break;
     case "bear":
     case "panda": {
       const [ear, earD] = c.head === "panda" ? c.hair : c.skin;
-      for (const s of SIDES) ball(h(-0.4, 4, 3 * sign(s)), 1.8, ear, earD);
-      put(h(-0.4, 0.6), h(0.2, -1), 4.6, 4.2, skin, skinD);
-      if (!away) {
-        put(h(2.4, -1.6), h(3.4, -1.7), 2.1, 1.7, accent);
-        ball(h(4.7, -1), 0.9, line);
-      }
+      for (const k of SIDES) ball(h(-0.4, 4, 3 * sign(k)), 1.8, ear, earD);
+      shell(BEAR, skin, skinD);
+      put(h(2.4, -1.6), h(3.4, -1.7), 2.1, 1.7, accent);
+      ball(h(4.7, -1), 0.9, line);
       if (c.head === "panda") {
-        for (const s of seen) ball(h(2.4, 0.1, 1.7 * sign(s)), 1.6, hair);
-        eyes(0xffffff, 2.9, 0.4);
-      } else eyes(line, 2.7, 0.6);
+        for (const k of SIDES)
+          ball(on(BEAR, 0.1, 1.8 * sign(k), 1.45), 1.5, hair);
+        eyes(BEAR, 0xffffff, 0.4, 1.8, 0.55);
+      } else eyes(BEAR, line, 0.6, 1.8);
       break;
     }
     case "cat":
-      for (const s of SIDES)
+      for (const k of SIDES)
         put(
-          h(-0.4, 3, 2.4 * sign(s)),
-          h(-0.6, 6, 2.8 * sign(s)),
+          h(-0.4, 3, 2.4 * sign(k)),
+          h(-0.6, 6, 2.8 * sign(k)),
           1.9,
           0.4,
           skin,
           skinD,
         );
-      put(h(-0.4, 0.5), h(0.2, -1.1), 4.5, 4, skin, skinD);
+      shell(CAT, skin, skinD);
       put(h(-2.6, 3.4), h(-0.4, 4.2), 0.6, 0.6, skinD);
-      if (!away) {
-        ball(h(2.6, -1.8), 1.9, accent);
-        ball(h(4.3, -1.1), 0.65, 0xe06a7a);
-      }
-      eyes(line, 2.7, 0.5);
+      ball(h(2.6, -1.8), 1.9, accent);
+      ball(h(4.3, -1.1), 0.65, 0xe06a7a);
+      eyes(CAT, line, 0.5, 1.8);
       break;
     case "robot":
       put(h(0, 4), h(0, 6.4), 0.6, 0.6, hair);
       ball(h(0, 6.8), 1.1, accent);
-      put(h(0, 1.2), h(0.1, -1.4), 4.5, 4.2, skin, skinD);
-      for (const s of SIDES)
-        if (right * sign(s) > 0.3)
-          ball(h(-0.8, -0.2, 3.4 * sign(s)), 1.3, hair, hairD);
-      if (!away) {
-        put(h(2.2, 0.2, -1.9), h(2.2, 0.2, 1.9), 1.7, 1.7, 0x22283a);
-        eyes(accent, 3.2, 0.5);
-      }
+      shell(ROBOT, skin, skinD);
+      for (const k of SIDES)
+        ball(h(-0.8, -0.2, 3.6 * sign(k)), 1.3, hair, hairD);
+      put(
+        on(ROBOT, 0.2, -1.9, 1.5),
+        on(ROBOT, 0.2, 1.9, 1.5),
+        1.6,
+        1.6,
+        0x22283a,
+      );
+      eyes(ROBOT, accent, 0.5, 1.6, 0.55);
       break;
   }
 }
