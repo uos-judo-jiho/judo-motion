@@ -1,6 +1,6 @@
 import type { Pose } from "../core/rig";
 import type { Key, Technique } from "../core/scene";
-import { FALLEN, FINISH, KUMI, SLAP, backFall, feet, grip } from "./common";
+import { FALLEN, KUMI, SLAP, backFall, feet, grip } from "./common";
 
 // Same layout as ko-uchi-gari: uke's right side faces the viewer, so uke's left leg (the one reaped)
 // is the far one, and tori's right leg reaches it from between uke's feet.
@@ -43,7 +43,11 @@ const reap = (
   right: "lapel" | "back" = "lapel",
 ): Key[] => {
   const hold = grip(right, "sleeve"),
-    raised = { l: [0, 1, 0.5] as [number, number, number] };
+    // Uke is down: both hands gather on the wrist end of the sleeve, so the left arm stays bent instead
+    // of reaching for uke's elbow on the mat.
+    pinned = grip("cuff", "cuff"),
+    // The elbow lifts out to the left (the body's R axis points to tori's right), forearm across the chest.
+    raised = { l: [0, 1, -1] as [number, number, number] };
   return [
     // The right foot circles clockwise, carrying uke's left foot out and back toward tori.
     {
@@ -89,7 +93,8 @@ const reap = (
       t: t0 + 0.44,
       hit: true,
       tori: {
-        elbowBias: { l: [0, -0.6, -0.6] },
+        // Armpit shut: the elbow drops in against the ribs.
+        elbowBias: { l: [0, -1, 0.4] },
         p: [44.5, 16, 0],
         yaw,
         lean: 80,
@@ -97,7 +102,8 @@ const reap = (
         feet: feet([48, -4], [53, 3.5]),
       },
       uke: down(0),
-      toriGrip: hold,
+      // The left hand rides down to the wrist end of the sleeve as it drives the arm into the mat.
+      toriGrip: grip(right, "cuff"),
       ukeGrip: SLAP,
     },
     {
@@ -109,7 +115,7 @@ const reap = (
         feet: feet([48, -4], [53, 3.5]),
       },
       uke: down(0.85),
-      toriGrip: FINISH,
+      toriGrip: pinned,
       ukeGrip: FALLEN,
     },
     {
@@ -121,7 +127,7 @@ const reap = (
         feet: feet([48, -4], [53, 3.5]),
       },
       uke: down(1),
-      toriGrip: FINISH,
+      toriGrip: pinned,
       ukeGrip: FALLEN,
     },
   ];
@@ -147,7 +153,7 @@ export const oUchiGariV1: Technique = {
     {
       t: 0.32,
       tori: {
-        elbowBias: { l: [0, 0.5, 0.3] },
+        elbowBias: { l: [0, 0.3, -0.6] },
         p: [60.5, 21.8, -0.2],
         yaw: 170,
         lean: 8,
@@ -162,7 +168,7 @@ export const oUchiGariV1: Technique = {
     {
       t: 0.42,
       tori: {
-        elbowBias: { l: [0, 0.8, 0.5] },
+        elbowBias: { l: [0, 0.6, -0.9] },
         p: [57.5, 22.2, 0.3],
         yaw: 171,
         lean: 11,
@@ -175,7 +181,7 @@ export const oUchiGariV1: Technique = {
     {
       t: 0.5,
       tori: {
-        elbowBias: { l: [0, 1.1, 0.7] },
+        elbowBias: { l: [0, 0.9, -1] },
         p: [52.5, 22, 1.5],
         yaw: 161,
         lean: 14,
@@ -190,7 +196,7 @@ export const oUchiGariV1: Technique = {
     {
       t: 0.58,
       tori: {
-        elbowBias: { l: [0, 1, 0.5] },
+        elbowBias: { l: [0, 1, -1] },
         p: [49, 21, 2],
         yaw: 152,
         lean: 18,
