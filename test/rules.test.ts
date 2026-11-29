@@ -242,6 +242,12 @@ test("seoi-nage: feet are parallel, side by side, on a diagonal", () => {
     Math.abs(tori.toes[2]) > 0.3 && Math.abs(tori.toes[0]) > 0.3,
     "diagonal to uke",
   );
+  // Uke stands toward -x. Tori turns 225 degrees, 45 past facing straight away, so the feet
+  // point to 11 o'clock (+x, -z) rather than stopping short at 1 o'clock (+x, +z).
+  assert.ok(
+    tori.toes[0] > 0.5 && tori.toes[2] < -0.5,
+    `feet point to 11 o'clock, got [${tori.toes[0].toFixed(2)}, ${tori.toes[2].toFixed(2)}]`,
+  );
 });
 
 test("uchi-mata: deep right step, elbow to the sky, right leg sweeps", () => {
