@@ -89,6 +89,7 @@ test("playable techniques expose their category without changing group or kind",
     INFO.map(({ id, category, group, kind }) => [id, category, group, kind]),
     [
       ["seoi-nage", "te-waza", "손기술", "throw"],
+      ["o-goshi", "koshi-waza", "허리기술", "throw"],
       ["uchi-mata", "ashi-waza", "발기술", "throw"],
       ["osoto-gari", "ashi-waza", "발기술", "throw"],
       ["ko-uchi-gari-v1", "ashi-waza", "발기술", "throw"],

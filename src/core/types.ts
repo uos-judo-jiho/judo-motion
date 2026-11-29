@@ -8,6 +8,7 @@ import type { Pair, Pose } from "./rig";
  * sleeve: opponent's elbow on the mirrored side / cuff: further down uke's right sleeve
  * drawn: arm pulled over the opponent's shoulder / held: arm kept up by the opponent after landing
  * beside: arm drawn past the head toward an opponent who is also lying down
+ * belt: under the opponent's left arm and round the waist, holding the back of the belt (o-goshi)
  */
 export type Grip =
   | "lapel"
@@ -17,6 +18,7 @@ export type Grip =
   | "drawn"
   | "held"
   | "beside"
+  | "belt"
   | "back-collar"
   | "elbow-wrap"
   | "pinned-arm"

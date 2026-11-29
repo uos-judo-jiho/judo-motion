@@ -1,5 +1,6 @@
 import type { Technique } from "../core/scene";
 import { kesaGatame } from "./kesa-gatame";
+import { oGoshi } from "./o-goshi";
 import { koUchiGariV1, koUchiGariV2 } from "./ko-uchi-gari";
 import { osotoGari } from "./osoto-gari";
 import { seoiNage } from "./seoi-nage";
@@ -10,6 +11,7 @@ import { uchiMata } from "./uchi-mata";
 /** Add a technique by writing one data file and listing it here. */
 export const TECHNIQUES: Technique[] = [
   seoiNage,
+  oGoshi,
   uchiMata,
   osotoGari,
   koUchiGariV1,

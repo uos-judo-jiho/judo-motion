@@ -13,12 +13,20 @@ import {
 } from "../src/core/rig";
 import type { V3 } from "../src/core/rig";
 import { solve } from "../src/core/scene";
+import type { Technique } from "../src/core/scene";
 import { TECHNIQUES, findTechnique } from "../src/techniques/index";
 
 const each = (duration: number, f: (t: number) => void) => {
   for (let t = 0; t < duration; t += 1 / 144) f(t);
 };
 const neg = (v: V3): V3 => [-v[0], -v[1], -v[2]];
+/** The keys either side of `t`. */
+const around = (tech: Technique, t: number) => {
+  const next = tech.keys.findIndex((k) => k.t > t);
+  return next < 0
+    ? [tech.keys.at(-1)!]
+    : [tech.keys[next - 1], tech.keys[next]].filter(Boolean);
+};
 
 for (const tech of TECHNIQUES) {
   test(`${tech.id}: fighters never pass through each other`, () =>
@@ -149,9 +157,14 @@ for (const tech of TECHNIQUES) {
             up = dot(upper, b.U);
           // Uchi-mata's raised elbow reaches back to the collar on purpose.
           if (k === "r" && b.elbowUp > 0.1) continue;
+          // O-goshi's right arm hugs uke round the waist, and uke ends up behind tori.
+          const hugging =
+            who === "tori" &&
+            k === "r" &&
+            around(tech, t).some((key) => key.toriGrip.r === "belt");
           // A hanging arm may trail back; one at shoulder height or above may not.
           assert.ok(
-            forward > (up < -0.3 ? -0.9 : -0.7),
+            forward > (hugging ? -0.85 : up < -0.3 ? -0.9 : -0.7),
             `${who} ${k} upper arm behind the back (forward ${forward.toFixed(2)}, up ${up.toFixed(2)}) at ${t.toFixed(2)}`,
           );
         }
