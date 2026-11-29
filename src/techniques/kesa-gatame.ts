@@ -66,7 +66,8 @@ export const kesaGatame: Technique = {
   ],
   keys: [
     key(0, ready, uke, open, open),
-    key(0.8, { ...ready, p: [49, 9.8, -11], roll: 32 }, uke),
+    // Settle slightly toward uke’s head, so the hips never pass over the arm the left hand reaches for.
+    key(0.8, { ...ready, p: [47, 9.8, -9.5], roll: 32 }, uke),
     key(1.4, hold, uke),
     key(2.6, hold, uke),
     key(3.15, { ...hold, p: [49, 6.8, -9], roll: 60 }, bridge),

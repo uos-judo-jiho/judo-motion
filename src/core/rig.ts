@@ -76,20 +76,21 @@ export const mix = (a: V3, b: V3, u: number): V3 => [
 ];
 export const project = (v: V3): V2 => [v[0], GROUND - v[1] + v[2] * PITCH];
 
-/** Two-bone IK bending toward `pole`. Unreachable targets are clamped so bones never stretch. */
+/**
+ * Two-bone IK bending toward `pole`. Unreachable targets are clamped so bones never stretch, and
+ * targets closer than `minReach` are pushed out along the same line so the joint never over-folds.
+ */
 export function ik(
   root: V3,
   target: V3,
   l1: number,
   l2: number,
   pole: V3,
+  minReach: number = Math.abs(l1 - l2) + 0.5,
 ): [V3, V3] {
   const to = sub(target, root),
     dir = unit(to);
-  const m = Math.min(
-    Math.max(length(to), Math.abs(l1 - l2) + 0.5),
-    l1 + l2 - 0.01,
-  );
+  const m = Math.min(Math.max(length(to), minReach), l1 + l2 - 0.01);
   const cos = Math.max(
     -1,
     Math.min(1, (l1 * l1 + m * m - l2 * l2) / (2 * l1 * m)),
@@ -206,6 +207,14 @@ export const reach = (flex: number): number =>
 export const MAX_REACH: number = reach(4);
 /** Deepest knee bend allowed. */
 export const MIN_REACH: number = reach(145);
+/** Deepest elbow bend allowed, in degrees of flexion. The forearm stops against the biceps. */
+export const ELBOW_MAX_FLEX = 145;
+/** Shortest shoulder-to-hand distance, reached at the deepest elbow bend. */
+export const ARM_MIN_REACH: number = Math.sqrt(
+  BONES.UPPER_ARM ** 2 +
+    BONES.FOREARM ** 2 +
+    2 * BONES.UPPER_ARM * BONES.FOREARM * Math.cos(ELBOW_MAX_FLEX * RAD),
+);
 
 export const pelvisAxes = (pose: Pose): Axes =>
   leaned(rootAxes(pose), (pose.lean ?? 0) * 0.5);
@@ -255,6 +264,8 @@ export interface Offsets {
   head: V3;
   ankle: Pair<V3>;
   elbow: Pair<V3>;
+  /** Elbow swing about the shoulder-to-hand line, degrees in [0]. Kept as a vector so it bakes and smooths like the rest. */
+  twist: Pair<V3>;
 }
 export const noOffsets = (): Offsets => ({
   root: [0, 0, 0],
@@ -262,6 +273,7 @@ export const noOffsets = (): Offsets => ({
   head: [0, 0, 0],
   ankle: { r: [0, 0, 0], l: [0, 0, 0] },
   elbow: { r: [0, 0, 0], l: [0, 0, 0] },
+  twist: { r: [0, 0, 0], l: [0, 0, 0] },
 });
 
 /** `loose` (0..1 per foot): how much a foot travels with the pelvis correction instead of staying on its spot. */
@@ -339,12 +351,115 @@ export function buildBody(
   };
 }
 
+export interface Segment {
+  a: V3;
+  b: V3;
+}
+/** Closest points between two segments: parameters along each and the vector from B to A. */
+export function closest(
+  A: Segment,
+  B: Segment,
+): { s: number; t: number; d: V3; dist: number } {
+  const u = sub(A.b, A.a),
+    v = sub(B.b, B.a),
+    w = sub(A.a, B.a);
+  const a = dot(u, u),
+    e = dot(v, v),
+    b = dot(u, v),
+    c = dot(u, w),
+    f = dot(v, w),
+    den = a * e - b * b;
+  const cl = (x: number) => Math.max(0, Math.min(1, x));
+  let s = a < 1e-9 ? 0 : den > 1e-9 ? cl((b * f - c * e) / den) : 0.5,
+    t = e < 1e-9 ? 0 : (b * s + f) / e;
+  if (t < 0 || t > 1) {
+    t = cl(t);
+    s = a < 1e-9 ? 0 : cl((b * t - c) / a);
+  }
+  const d = add(add(w, u, s), v, -t);
+  return { s, t, d, dist: length(d) };
+}
+
+/**
+ * How close a forearm may come to its own spine: trunk core (3.3) + forearm core (1.5) − jacket
+ * slack (1.2), the same contact distance physics.ts uses between an arm and a trunk.
+ */
+export const ARM_TRUNK_CLEARANCE = 3.6;
+/** The forearm's solid half next to the elbow, and the trunk's centre line, as physics.ts sees them. */
+const forearmCore = (b: V3, c: V3): Segment => ({ a: b, b: mix(b, c, 0.5) });
+const trunkCore = (body: Body): Segment => ({
+  a: body.pelvis,
+  b: body.at(BONES.SHOULDER - 0.8, 0),
+});
+/** Rotate `v` about unit axis `k` by `deg` (Rodrigues). */
+const spin = (v: V3, k: V3, deg: number): V3 => {
+  const c = Math.cos(deg * RAD),
+    s = Math.sin(deg * RAD),
+    kv: V3 = [
+      k[1] * v[2] - k[2] * v[1],
+      k[2] * v[0] - k[0] * v[2],
+      k[0] * v[1] - k[1] * v[0],
+    ];
+  return add(
+    add([v[0] * c, v[1] * c, v[2] * c], kv, s),
+    k,
+    dot(k, v) * (1 - c),
+  );
+};
+
+/**
+ * An arm cannot pass through its own trunk. If the forearm sinks in, this is the smallest extra
+ * swing of the elbow about the shoulder-to-hand line, either way, that clears it; the hand stays
+ * put. The solver adds it to the arm's baked twist, so from frame to frame the elbow keeps to the
+ * side it is already on instead of re-choosing.
+ */
+export function trunkTwist(body: Body, side: Side, limb: Limb): number {
+  const { a, b, c } = limb,
+    trunk = trunkCore(body),
+    axis = unit(sub(c, a)),
+    arm = sub(b, a),
+    at = (deg: number) => add(a, spin(arm, axis, deg)),
+    depth = (deg: number) =>
+      ARM_TRUNK_CLEARANCE - closest(forearmCore(at(deg), c), trunk).dist;
+  if (depth(0) <= 0) return 0;
+  // Ties go to the side that flares the elbow away from the body.
+  const out = add(body.R, body.F, 0.5 * sign(side)),
+    first =
+      dot(sub(at(10), a), out) * sign(side) >=
+      dot(sub(at(-10), a), out) * sign(side)
+        ? 1
+        : -1;
+  let best = 0,
+    least = depth(0);
+  for (let deg = 4; deg <= 180; deg += 4)
+    for (const way of [first, -first]) {
+      const d = depth(way * deg);
+      if (d <= 0) {
+        // Bisect the last step for a smooth answer.
+        let lo = deg - 4,
+          hi = deg;
+        for (let n = 0; n < 6; n++) {
+          const mid = (lo + hi) / 2;
+          if (depth(way * mid) <= 0) hi = mid;
+          else lo = mid;
+        }
+        return way * hi;
+      }
+      if (d < least) {
+        least = d;
+        best = way * deg;
+      }
+    }
+  return best;
+}
+
 export function solveArm(
   body: Body,
   side: Side,
   target: V3,
   push: V3 = [0, 0, 0],
   elbowGuide?: { direction: V3; weight: number },
+  twist = 0,
 ): Limb {
   const a = body.shoulders[side],
     dir = unit(sub(target, a));
@@ -382,6 +497,17 @@ export function solveArm(
       body.R,
       bias[2],
     );
-  const [b, c] = ik(a, target, BONES.UPPER_ARM, BONES.FOREARM, pole);
-  return { a, b, c };
+  const [b, c] = ik(
+    a,
+    target,
+    BONES.UPPER_ARM,
+    BONES.FOREARM,
+    pole,
+    ARM_MIN_REACH,
+  );
+  return {
+    a,
+    b: twist ? add(a, spin(sub(b, a), unit(sub(c, a)), twist)) : b,
+    c,
+  };
 }

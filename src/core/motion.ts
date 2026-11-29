@@ -3,8 +3,10 @@ import {
   add,
   ankleFrom,
   buildBody,
+  dot,
   footPoint,
   legState,
+  length,
   mix,
   noOffsets,
   sign,
@@ -225,6 +227,29 @@ function gripPoint(
   }
 }
 
+/**
+ * A hand changing grips sweeps around its shoulder: direction and reach blend separately, so the
+ * path never cuts through the shoulder or the trunk the way a straight line can.
+ */
+function swing(shoulder: V3, from: V3, to: V3, u: number): V3 {
+  const a = sub(from, shoulder),
+    b = sub(to, shoulder),
+    la = length(a),
+    lb = length(b),
+    ua = unit(a),
+    ub = unit(b),
+    angle = Math.acos(Math.max(-1, Math.min(1, dot(ua, ub))));
+  // Nearly the same or exactly opposite directions have no single arc; fall back to a straight blend.
+  if (angle < 1e-3 || Math.PI - angle < 1e-2) return mix(from, to, u);
+  const sin = Math.sin(angle),
+    dir = add(
+      mix([0, 0, 0], ua, Math.sin((1 - u) * angle) / sin),
+      ub,
+      Math.sin(u * angle) / sin,
+    );
+  return add(shoulder, dir, la + (lb - la) * u);
+}
+
 export interface Solved {
   tori: Body;
   uke: Body;
@@ -261,7 +286,8 @@ export function assemble(
   ) =>
     from === to
       ? gripPoint(from, s, self, other, arms)
-      : mix(
+      : swing(
+          self.shoulders[s],
           gripPoint(from, s, self, other, arms),
           gripPoint(to, s, self, other, arms),
           u,
@@ -272,6 +298,8 @@ export function assemble(
       s,
       target(a.ukeGrip[s], b.ukeGrip[s], s, uke, tori, arms),
       ou.elbow[s],
+      undefined,
+      ou.twist[s][0],
     );
   // Tori grips uke's right arm, which never depends on tori's arms; uke's left then grips tori's right.
   const right = ukeArm("r"),
@@ -299,6 +327,7 @@ export function assemble(
             weight: wrap,
           }
         : undefined,
+      ot.twist.r[0],
     ),
     l: solveArm(
       tori,
@@ -311,6 +340,7 @@ export function assemble(
             weight: clasp * 0.65,
           }
         : undefined,
+      ot.twist.l[0],
     ),
   };
   return {
@@ -334,11 +364,22 @@ export function mixOffsets(a: Offsets, b: Offsets, u: number): Offsets {
     head: mix(a.head, b.head, u),
     ankle: pair(a.ankle, b.ankle),
     elbow: pair(a.elbow, b.elbow),
+    twist: pair(a.twist, b.twist),
   };
 }
 /** Visit every correction vector. */
 export function vectors(o: Offsets): V3[] {
-  return [o.root, o.spine, o.head, o.ankle.r, o.ankle.l, o.elbow.r, o.elbow.l];
+  return [
+    o.root,
+    o.spine,
+    o.head,
+    o.ankle.r,
+    o.ankle.l,
+    o.elbow.r,
+    o.elbow.l,
+    o.twist.r,
+    o.twist.l,
+  ];
 }
 export function shift(v: V3, d: V3, k: number): void {
   const n = add(v, d, k);

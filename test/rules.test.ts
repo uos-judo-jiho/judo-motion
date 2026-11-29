@@ -57,9 +57,15 @@ for (const tech of TECHNIQUES) {
         `left hand off the sleeve at ${t.toFixed(2)}`,
       );
       const lapel = q.uke.at(10, 3.3, -1.4),
-        gap = dist(q.toriArms.r.c, lapel);
+        gap = dist(q.toriArms.r.c, lapel),
+        next = tech.keys.findIndex((k) => k.t > t),
+        folded = [tech.keys[next - 1], tech.keys[next]].some(
+          (k) => k?.toriGrip.r === "collar",
+        );
+      // With uke on tori's back the lapel sits against tori's own shoulder. The rig has no wrist,
+      // so a hand held there stops at the elbow's deepest bend, a little off the lapel.
       assert.ok(
-        gap < (tech.slack ? 9 : 5),
+        gap < (tech.slack ? 9 : folded ? 7.5 : 5),
         `right hand ${gap.toFixed(1)} from the lapel at ${t.toFixed(2)}`,
       );
     });
