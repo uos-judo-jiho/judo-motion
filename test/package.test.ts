@@ -176,5 +176,7 @@ test("the full catalog preserves the Kodokan counts and playable IDs", () => {
   ]);
   assert.equal(entries.get("seoi-nage")?.__meta.since, "v0.1.0");
   assert.equal(entries.get("kesa-gatame")?.__meta.since, "v0.1.1");
+  for (const id of ["o-goshi", "harai-goshi", "o-uchi-gari"] as const)
+    assert.equal(entries.get(id)?.__meta.since, "v0.2.0", id);
   assert.equal(entries.get("obi-otoshi")?.provisionalKo, true);
 });
