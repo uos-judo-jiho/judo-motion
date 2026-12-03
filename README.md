@@ -151,12 +151,18 @@ const backlog = TECHNIQUE_CATALOG.filter(
 
 ### 릴리스
 
-버전을 올린 변경을 `main`에 반영한 뒤 `package.json`의 버전과 같은 태그를 올립니다. 워크플로는 검사를 통과한 패키지와 단일 JS를 GitHub Release에 첨부합니다.
+버전을 올리는 PR을 `main`에 병합하면 릴리스가 자동으로 진행됩니다. 변경 내역은 [`CHANGELOG.md`](CHANGELOG.md)에 기록합니다.
 
-```sh
-git tag v0.1.1
-git push origin v0.1.1
-```
+1. 릴리스 브랜치에서 버전을 올리고 변경 기록 초안을 만듭니다. 초안은 마지막 안정판 태그 이후 커밋 제목을 `feat`(추가), `fix`(수정), `refactor`·`perf`(변경), `docs`(문서), 나머지(기타)로 나누고, `feat!:`처럼 `!`가 붙은 커밋은 호환성이 깨지는 변경으로 분류합니다.
+
+   ```sh
+   pnpm release:prepare minor   # major, minor, patch 또는 0.3.0처럼 직접 지정
+   ```
+
+2. `CHANGELOG.md` 초안을 사용자 관점으로 다듬고 PR을 올립니다. CI의 `release-check`는 버전이 바뀐 PR에 그 버전의 `CHANGELOG.md` 항목이 없거나, 버전이 낮아지거나, 같은 태그가 이미 있으면 실패합니다.
+3. PR을 병합하면 릴리스 워크플로가 `package.json` 버전에 해당하는 태그가 없는 것을 확인하고, 검사를 통과한 패키지와 단일 JS를 첨부해 그 커밋에 `v` 태그와 GitHub Release를 만듭니다. 릴리스 노트에는 `CHANGELOG.md`의 해당 항목을 사용하고, 이어서 npm `latest`에 게시합니다. 이 커밋은 canary를 게시하지 않습니다.
+
+태그를 직접 올려도 같은 방식으로 배포합니다. 이때 태그는 `package.json` 버전과 같아야 합니다.
 
 첫 npm 게시는 npm 조직의 게시 권한이 있는 계정으로 GitHub Release의 패키지 파일을 받아 진행합니다.
 

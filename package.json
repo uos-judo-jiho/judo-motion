@@ -9,7 +9,8 @@
     "url": "git+https://github.com/uos-judo-jiho/judo-motion.git"
   },
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md"
   ],
   "type": "module",
   "sideEffects": true,
@@ -40,6 +41,7 @@
     "test": "node --import tsx --import ./scripts/register-glsl.mjs --test test/*.test.ts",
     "check": "pnpm format:check && pnpm lint && pnpm type-check && pnpm test",
     "export": "node --import tsx server/cli.ts",
+    "release:prepare": "node scripts/release.ts prepare",
     "prepack": "pnpm build:lib",
     "clean": "rm -rf dist dist-app"
   },

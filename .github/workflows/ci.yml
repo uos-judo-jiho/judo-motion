@@ -29,3 +29,17 @@ jobs:
       - run: pnpm test
       # tsdown 이 publint 와 attw 로 배포 형태까지 검사한다.
       - run: pnpm build
+
+  # 버전을 올리는 PR은 CHANGELOG.md에 그 버전 항목이 있어야 한다. 병합하면 릴리스 워크플로가 태그를 단다.
+  release-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: node scripts/release.ts check "origin/${{ github.base_ref }}"
