@@ -2,6 +2,26 @@
 
 이 프로젝트의 주요 변경을 기록합니다. 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따르며, 1.0.0 전에는 기능 추가와 동작 변경에 minor, 수정에 patch를 올립니다.
 
+## [0.2.0](https://github.com/uos-judo-jiho/judo-motion/compare/v0.1.1...v0.2.0) - 2026-12-03
+
+### 추가
+
+- 허리껴치기(`o-goshi`) 애니메이션. 오른팔을 상대 왼겨드랑이 밑으로 넣어 허리띠 뒤를 잡고 업어치기 스텝으로 들어간다. ([#19](https://github.com/uos-judo-jiho/judo-motion/pull/19))
+- 허리후리기(`harai-goshi`) 애니메이션. 틀어잡기로 들어가 오른다리로 상대 오른다리를 차올린다. ([#20](https://github.com/uos-judo-jiho/judo-motion/pull/20))
+- 안다리후리기 밀어서 걸기(`o-uchi-gari-v1`) 애니메이션. 기본 이름 `o-uchi-gari`로도 재생된다. ([#21](https://github.com/uos-judo-jiho/judo-motion/pull/21), [#22](https://github.com/uos-judo-jiho/judo-motion/pull/22))
+- `getTechniqueInfo`: 재생 ID나 기본 이름으로 기술 정보를 조회한다. 기본 이름은 기본 변형으로 해석한다. ([#15](https://github.com/uos-judo-jiho/judo-motion/pull/15))
+- `main`에 반영된 변경을 npm `canary` 채널에 개발판으로 게시한다. ([#14](https://github.com/uos-judo-jiho/judo-motion/pull/14))
+- 변경 기록(`CHANGELOG.md`)을 추가하고 npm 패키지에 포함한다. 버전을 올린 PR을 병합하면 태그, GitHub Release, npm 게시가 자동으로 진행된다. ([#24](https://github.com/uos-judo-jiho/judo-motion/pull/24))
+
+### 변경
+
+- 업어치기 회전을 135도에서 225도로 늘려 오른발이 11시 방향을 본다. 기존 애니메이션과 들어가는 모습이 달라진다. ([#18](https://github.com/uos-judo-jiho/judo-motion/pull/18))
+
+### 수정
+
+- 팔꿈치가 반대로 꺾이거나 팔이 몸통을 파고들던 문제를 보정했다. ([#16](https://github.com/uos-judo-jiho/judo-motion/pull/16))
+- 카메라 각도에 따라 얼굴과 머리 모양이 틀어지던 문제를 보정했다. ([#17](https://github.com/uos-judo-jiho/judo-motion/pull/17))
+
 ## [0.1.1](https://github.com/uos-judo-jiho/judo-motion/compare/v0.1.0...v0.1.1) - 2026-11-28
 
 ### 추가
