@@ -14,7 +14,11 @@ const glsl = {
 
 const config: UserConfig[] = defineConfig([
   {
-    entry: { index: "src/index.ts", react: "src/react.ts" },
+    entry: {
+      index: "src/index.ts",
+      catalog: "src/catalog.ts",
+      react: "src/react.ts",
+    },
     format: "esm",
     plugins: [glsl],
     // Runs in browsers and is imported by SSR servers.

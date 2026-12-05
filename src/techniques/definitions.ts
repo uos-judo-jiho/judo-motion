@@ -1,3 +1,4 @@
+import type { TechniqueId } from "../ids";
 import type { TechniqueCategoryId } from "./categories";
 
 export type TechniqueRelease = `v${number}.${number}.${number}`;
@@ -554,3 +555,22 @@ export function definitionFor(id: TechniqueCanonicalId): TechniqueDefinition {
 export const CANONICAL_IDS: readonly TechniqueCanonicalId[] = Object.keys(
   definitions,
 ) as TechniqueCanonicalId[];
+
+/**
+ * The technique each animation shows. Kept apart from the keyframes so the catalog loads without
+ * them; each technique file repeats its own entry, and a test keeps the two in step.
+ */
+export const ANIMATION_CANONICAL_IDS: Readonly<
+  Record<TechniqueId, TechniqueCanonicalId>
+> = {
+  "seoi-nage": "seoi-nage",
+  "o-goshi": "o-goshi",
+  "harai-goshi": "harai-goshi",
+  "uchi-mata": "uchi-mata",
+  "osoto-gari": "o-soto-gari",
+  "o-uchi-gari-v1": "o-uchi-gari",
+  "ko-uchi-gari-v1": "ko-uchi-gari",
+  "ko-uchi-gari-v2": "ko-uchi-gari",
+  "tomoe-nage": "tomoe-nage",
+  "kesa-gatame": "kesa-gatame",
+};

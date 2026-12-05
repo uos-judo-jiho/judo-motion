@@ -13,7 +13,8 @@ export const TECHNIQUE_IDS = [
 ] as const;
 export type TechniqueId = (typeof TECHNIQUE_IDS)[number];
 /** Base names that stand for their first variant. */
-export type TechniqueBase = "o-uchi-gari" | "ko-uchi-gari";
+export const TECHNIQUE_BASES = ["o-uchi-gari", "ko-uchi-gari"] as const;
+export type TechniqueBase = (typeof TECHNIQUE_BASES)[number];
 export type TechniqueName = TechniqueId | TechniqueBase;
 
 export const CHARACTER_IDS = [

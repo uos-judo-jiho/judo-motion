@@ -2,6 +2,11 @@
 import { createRef } from "react";
 import type { ReactElement } from "react";
 import {
+  TECHNIQUE_CATALOG,
+  isTechnique as catalogIsTechnique,
+} from "../src/catalog";
+import type { TechniqueCatalogEntry } from "../src/catalog";
+import {
   JudoMotion,
   TECHNIQUES,
   TECHNIQUE_CATEGORIES,
@@ -65,3 +70,10 @@ export const categoryInfo: TechniqueCategoryInfo =
   TECHNIQUE_CATEGORIES[categoryId];
 // @ts-expect-error only leaf categories can be assigned to a technique
 export const invalidCategory: TechniqueCategoryId = "nage-waza";
+
+// The metadata-only entry narrows the same way without loading the player.
+export const fromCatalog = (id: string): TechniqueName =>
+  catalogIsTechnique(id) ? id : TECHNIQUE_CATALOG[0]!.animationIds[0]!;
+export const catalogEntry: TechniqueCatalogEntry = TECHNIQUE_CATALOG[0]!;
+export const catalogCategory: TechniqueCategoryInfo =
+  TECHNIQUE_CATEGORIES[catalogEntry.category];
