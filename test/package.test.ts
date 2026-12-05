@@ -1,10 +1,19 @@
 /** The public ids, the data behind them and the published entry points must agree. */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
+import * as catalog from "../src/catalog";
 import { CHARACTERS, GIS } from "../src/characters/index";
-import { CHARACTER_IDS, GI_IDS, TECHNIQUE_IDS } from "../src/ids";
+import {
+  CHARACTER_IDS,
+  GI_IDS,
+  TECHNIQUE_BASES,
+  TECHNIQUE_IDS,
+} from "../src/ids";
 import {
   JudoMotion,
   TECHNIQUES as INFO,
@@ -179,4 +188,47 @@ test("the full catalog preserves the Kodokan counts and playable IDs", () => {
   for (const id of ["o-goshi", "harai-goshi", "o-uchi-gari"] as const)
     assert.equal(entries.get(id)?.__meta.since, "v0.2.0", id);
   assert.equal(entries.get("obi-otoshi")?.provisionalKo, true);
+});
+
+test("base names are exactly the techniques that have variants", () => {
+  assert.deepEqual(
+    [...TECHNIQUE_BASES],
+    [...new Set(TECHNIQUES.flatMap((t) => (t.variant ? [t.variant.of] : [])))],
+  );
+  for (const base of TECHNIQUE_BASES)
+    assert.ok(variantsOf(base).length > 0, base);
+});
+
+test("the catalog entry offers the same metadata as the main entry", () => {
+  assert.equal(catalog.TECHNIQUE_CATALOG, TECHNIQUE_CATALOG);
+  assert.equal(catalog.TECHNIQUE_CATEGORIES, TECHNIQUE_CATEGORIES);
+  assert.equal(catalog.TECHNIQUE_STATUS, TECHNIQUE_STATUS);
+  for (const id of ["seoi-nage", "ko-uchi-gari", "o-soto-gari", "nope", ""])
+    assert.equal(catalog.isTechnique(id), isTechnique(id), id);
+  for (const id of [...CHARACTER_IDS, "nope"])
+    assert.equal(catalog.isCharacter(id), isCharacter(id), id);
+  for (const id of [...GI_IDS, "nope"])
+    assert.equal(catalog.isGi(id), isGi(id), id);
+});
+
+test("the catalog entry reaches no player code: no element, renderer or keyframes", () => {
+  const root = fileURLToPath(new URL("../src/", import.meta.url));
+  const seen = new Set<string>();
+  const visit = (file: string) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    // Value imports and re-exports only; `import type` is erased from the build.
+    for (const [, spec] of readFileSync(file, "utf8").matchAll(
+      /^(?:import|export)\s+(?!type\b)[^;]*?from\s+"(\.[^"]+)"/gms,
+    ))
+      visit(join(dirname(file), `${spec}.ts`));
+  };
+  visit(join(root, "catalog.ts"));
+  assert.deepEqual([...seen].map((f) => relative(root, f)).sort(), [
+    "catalog.ts",
+    "ids.ts",
+    "techniques/catalog.ts",
+    "techniques/categories.ts",
+    "techniques/definitions.ts",
+  ]);
 });

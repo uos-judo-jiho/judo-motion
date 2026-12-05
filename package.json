@@ -16,6 +16,7 @@
   "sideEffects": true,
   "exports": {
     ".": "./dist/index.js",
+    "./catalog": "./dist/catalog.js",
     "./react": "./dist/react.js",
     "./standalone": {
       "types": "./dist/index.d.ts",

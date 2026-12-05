@@ -152,6 +152,22 @@ const backlog = TECHNIQUE_CATALOG.filter(
 
 `__meta.status`가 `available`이면 현재 소스에서 재생할 수 있습니다. `__meta.since`는 해당 기술의 애니메이션이 처음 포함된 태그를 확인할 수 있을 때만 표시합니다. `TECHNIQUES`의 각 애니메이션에서도 `canonicalId`와 동일 기술의 `__meta`를 조회할 수 있습니다.
 
+### 메타데이터만 쓰기
+
+기술 목록·필터·URL 검사처럼 애니메이션을 재생하지 않는 화면은 `@uos-judo-jiho/judo-motion/catalog`를 가져옵니다. `<judo-motion>`을 등록하지 않고 렌더러와 키프레임도 불러오지 않아, 패키지 전체(minify 약 68KB) 대신 약 14KB(gzip 약 3.4KB)만 받습니다.
+
+```ts
+import {
+  TECHNIQUE_CATALOG,
+  TECHNIQUE_CATEGORIES,
+  isTechnique,
+} from "@uos-judo-jiho/judo-motion/catalog";
+```
+
+- 상수: `TECHNIQUE_CATALOG` `TECHNIQUE_CATEGORIES` `TECHNIQUE_STATUS` `TECHNIQUE_IDS` `TECHNIQUE_BASES` `CHARACTER_IDS` `GI_IDS` `GRIDS`
+- 검사: `isTechnique` `isCharacter` `isGi`
+- 재생에 필요한 `TECHNIQUES`(길이·단계 포함), `getTechniqueInfo`, `CHARACTERS`, `GIS`, `CAMERA_VIEWS`는 기본 진입점에만 있습니다. 기본 진입점은 이 모듈의 내보내기를 모두 포함합니다.
+
 ### 릴리스
 
 버전을 올리는 PR을 `main`에 병합하면 릴리스가 자동으로 진행됩니다. 변경 내역은 [`CHANGELOG.md`](CHANGELOG.md)에 기록합니다.
@@ -182,7 +198,7 @@ oxlint, oxfmt, TypeScript 7, tsdown을 씁니다. `pnpm check`가 CI와 같은 �
 
 TypeScript 상대 import에는 확장자를 생략합니다. Vite와 tsdown은 번들러 방식으로 경로를 해석하고, Node에서 실행하는 테스트와 CLI는 `tsx`로 같은 import를 해석합니다.
 
-공개 id는 `src/ids.ts`에 먼저 추가합니다. 데이터가 빠지거나 오타가 있으면 컴파일이나 테스트가 실패합니다.
+공개 id는 `src/ids.ts`에 먼저 추가하고, 어떤 고도칸 기술의 애니메이션인지 `src/techniques/definitions.ts`의 `ANIMATION_CANONICAL_IDS`에도 적습니다. 변형이 생기는 기본 이름은 `TECHNIQUE_BASES`에 넣습니다. 데이터가 빠지거나 오타가 있으면 컴파일이나 테스트가 실패합니다. `catalog` 진입점은 렌더러와 키프레임을 불러오지 않아야 하며 `test/package.test.ts`가 import 경로를 검사합니다.
 
 ## 라이선스
 

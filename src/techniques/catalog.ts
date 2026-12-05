@@ -1,11 +1,16 @@
+import { TECHNIQUE_IDS } from "../ids";
 import type { TechniqueId } from "../ids";
 import type { TechniqueCategoryId } from "./categories";
-import { CANONICAL_IDS, TECHNIQUE_STATUS, definitionFor } from "./definitions";
+import {
+  ANIMATION_CANONICAL_IDS,
+  CANONICAL_IDS,
+  TECHNIQUE_STATUS,
+  definitionFor,
+} from "./definitions";
 import type {
   TechniqueCanonicalId,
   TechniqueDevelopmentMeta,
 } from "./definitions";
-import { TECHNIQUES } from "./index";
 
 export interface TechniqueCatalogEntry {
   readonly id: TechniqueCanonicalId;
@@ -18,12 +23,12 @@ export interface TechniqueCatalogEntry {
   readonly __meta: TechniqueDevelopmentMeta;
 }
 
-/** All Kodokan techniques, including entries without an animation. */
+/** All Kodokan techniques, including entries without an animation. Loads no keyframes. */
 export const TECHNIQUE_CATALOG: readonly TechniqueCatalogEntry[] =
   CANONICAL_IDS.map((id) => {
     const { since, ...definition } = definitionFor(id);
-    const animationIds = TECHNIQUES.filter((t) => t.canonicalId === id).map(
-      (t) => t.id,
+    const animationIds = TECHNIQUE_IDS.filter(
+      (animation) => ANIMATION_CANONICAL_IDS[animation] === id,
     );
     return {
       id,
