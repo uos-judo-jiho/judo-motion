@@ -12,6 +12,7 @@ import {
   unit,
 } from "../src/core/rig";
 import type { V3 } from "../src/core/rig";
+import { motionOf } from "../src/core/motion";
 import { solve } from "../src/core/scene";
 import type { Technique } from "../src/core/scene";
 import { TECHNIQUES, findTechnique } from "../src/techniques/index";
@@ -213,6 +214,61 @@ for (const tech of TECHNIQUES) {
       }
       prev = s;
     }
+  });
+}
+
+const across = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+
+for (const tech of TECHNIQUES) {
+  test(`${tech.id}: a planted foot does not slide on the mat`, () => {
+    const m = motionOf(tech);
+    for (const who of ["tori", "uke"] as const)
+      for (const side of SIDES) {
+        let anchor: V3 | undefined, last: V3 | undefined;
+        each(tech.duration, (t) => {
+          if (!m[who](t).planted[side]) {
+            anchor = last = undefined;
+            return;
+          }
+          const foot = solve(tech, t)[who].legs[side].c;
+          anchor ??= foot;
+          // The solver may nudge a planted foot a little, but never drags it along the mat.
+          assert.ok(
+            across(foot, anchor) < 1,
+            `${who} ${side} foot slid ${across(foot, anchor).toFixed(2)} since planting, at ${t.toFixed(2)}`,
+          );
+          if (last)
+            assert.ok(
+              across(foot, last) < 0.3,
+              `${who} ${side} foot skids ${across(foot, last).toFixed(2)} in one frame at ${t.toFixed(2)}`,
+            );
+          last = foot;
+        });
+      }
+  });
+
+  test(`${tech.id}: a hand that holds stays on its grip`, () => {
+    each(tech.duration, (t) => {
+      const next = tech.keys.findIndex((k) => k.t > t);
+      if (next <= 0) return;
+      const [a, b] = [tech.keys[next - 1], tech.keys[next]],
+        s = solve(tech, t);
+      for (const side of SIDES) {
+        const g = a.toriGrip[side];
+        // Changing grips sweeps the hand round on purpose; a free hand holds nothing.
+        if (g !== b.toriGrip[side] || g === "rest" || g === "slap") continue;
+        // A technique that keeps the lapel ends with only the left hand on the sleeve.
+        if (tech.keepsLapel && side === "r" && t >= (tech.impact?.t ?? 0))
+          continue;
+        const gap = length(sub(s.toriArms[side].c, s.toriTargets[side]));
+        // A slack jacket stretches as uke flies over (tomoe-nage). The rig has no wrist: folded
+        // against tori's own shoulder, the hand stops at the elbow's deepest bend, a little off the lapel.
+        assert.ok(
+          gap < (tech.slack ? 9 : g === "collar" ? 7.5 : 2.5),
+          `tori ${side} hand ${gap.toFixed(1)} off its ${g} grip at ${t.toFixed(2)}`,
+        );
+      }
+    });
   });
 }
 

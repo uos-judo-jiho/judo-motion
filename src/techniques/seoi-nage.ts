@@ -7,14 +7,21 @@ import {
   TURNED,
   feet,
   opening,
-  sideFall,
   ukeStand,
 } from "./common";
+import {
+  CARRIED_YAW,
+  FOLLOW_YAW as FOLLOW,
+  IMPACT,
+  TURN_YAW as YAW,
+  UKE_X,
+  landed,
+  overShoulder,
+  turnIn,
+} from "./turn-in";
 
-// Tori turns 225 degrees, past straight-away by 45, so the right foot points to 11 o'clock.
-// Parallel "11" stance set on that diagonal: both feet side by side, perpendicular to the direction tori faces.
-const YAW = -45,
-  SET = feet([42.95, 1.75], [36.55, -4.7]);
+// Parallel "11" stance on the 11 o'clock diagonal: both feet side by side, perpendicular to the direction tori faces.
+const SET = feet([42.95, 1.75], [36.55, -4.7]);
 
 export const seoiNage: Technique = {
   id: "seoi-nage",
@@ -26,7 +33,7 @@ export const seoiNage: Technique = {
   note: "오른발부터 파고들어 두 발을 11자로 나란히 놓고, 상대를 등에 업어 어깨 너머로 메친다.",
   ukemi: "side",
   duration: 3.2,
-  impact: { t: 1.6, x: 51, z: -18.8 },
+  impact: { t: 1.6, ...IMPACT },
   poster: 1.2,
   phases: [
     { name: "기울이기", t: 0 },
@@ -35,47 +42,16 @@ export const seoiNage: Technique = {
     { name: "낙법", t: 1.6 },
   ],
   keys: [
-    ...opening(ukeStand(29), 50),
-    {
-      t: 0.36,
-      tori: {
-        p: [49, 22, 0],
-        yaw: 162,
-        lean: 4,
-        feet: feet([42, 0, 3], [54, 3]),
-      },
-      uke: { ...ukeStand(29), lean: 7 },
-      toriGrip: KUMI,
-      ukeGrip: KUMI,
-    },
-    {
-      t: 0.5,
-      tori: {
-        p: [48, 20.6, 1],
-        yaw: 130,
-        lean: 8,
-        feet: feet([42.6, 2.2], [54, 3]),
-      },
-      uke: { ...ukeStand(29), rot: 6, lean: 6 },
-      toriGrip: KUMI,
-      ukeGrip: KUMI,
-    },
-    {
-      t: 0.72,
-      tori: {
-        p: [42.5, 18, 0.5],
-        yaw: 70,
-        lean: 10,
-        feet: feet([42.9, 1.9], [45, -6, 3]),
-      },
-      uke: { ...ukeStand(29), p: [30, 23.3, 0], rot: 11, lean: 6 },
-      toriGrip: TURNED,
-      ukeGrip: CARRIED,
-    },
+    ...opening(ukeStand(UKE_X), 50),
+    ...turnIn(
+      SET,
+      { toriGrip: KUMI, ukeGrip: KUMI },
+      { toriGrip: TURNED, ukeGrip: CARRIED },
+    ),
     {
       t: 0.94,
       tori: { p: [39.5, 14.5, 0], yaw: YAW, lean: 26, feet: SET },
-      uke: { ...ukeStand(29), p: [32, 23.5, 1], yaw: 20, rot: 22, lean: 8 },
+      uke: { ...ukeStand(UKE_X), p: [32, 23.5, 1], yaw: 20, rot: 22, lean: 8 },
       toriGrip: TURNED,
       ukeGrip: CARRIED,
     },
@@ -92,7 +68,7 @@ export const seoiNage: Technique = {
       },
       uke: {
         p: [42.5, 34, 0],
-        yaw: YAW,
+        yaw: CARRIED_YAW,
         rot: 112,
         legs: { r: [0, -16, 4], l: [-10, -30, 4] },
       },
@@ -104,44 +80,33 @@ export const seoiNage: Technique = {
       tori: {
         elbowBias: { r: [-1.2, -1.1, 1.4] },
         p: [39.15, 20, 2],
-        yaw: YAW,
+        yaw: YAW + 20,
         lean: 88,
         feet: SET,
       },
-      uke: {
-        // Keep the free elbow clear of tori’s head as uke turns over.
-        elbowBias: { l: [0, 0, 1.4] },
-        p: [51.8, 24, -17.6],
-        yaw: -52,
-        rot: 228,
-        lean: 8,
-        legs: { r: [12, -6, 4], l: [0, -22, 4] },
-      },
+      uke: overShoulder,
       toriGrip: TURNED,
       ukeGrip: CARRIED,
     },
     {
       t: 1.6,
       hit: true,
-      tori: { p: [39.15, 19.4, 2], yaw: YAW, lean: 74, feet: SET },
-      uke: {
-        ...sideFall([52.3, 4.2, -20.6], -72, 270, 0),
-        elbowBias: { l: [0, 0, 1.4] },
-      },
+      tori: { p: [39.15, 19.4, 2], yaw: FOLLOW, lean: 74, feet: SET },
+      uke: landed(0),
       toriGrip: KUMI,
       ukeGrip: FALLEN,
     },
     {
       t: 1.95,
-      tori: { p: [39.15, 20.5, 2], yaw: YAW - 10, lean: 52, feet: SET },
-      uke: sideFall([52.3, 4.4, -20.6], -72, 270, 0.8),
+      tori: { p: [39.15, 20.5, 2], yaw: FOLLOW - 5, lean: 52, feet: SET },
+      uke: landed(0.8),
       toriGrip: FINISH,
       ukeGrip: FALLEN,
     },
     {
       t: 3.2,
-      tori: { p: [39.15, 21, 2], yaw: YAW - 10, lean: 44, feet: SET },
-      uke: sideFall([52.3, 4.4, -20.6], -72, 270, 1),
+      tori: { p: [39.15, 21, 2], yaw: FOLLOW - 5, lean: 44, feet: SET },
+      uke: landed(1),
       toriGrip: FINISH,
       ukeGrip: FALLEN,
     },
