@@ -205,6 +205,16 @@ for (const tech of TECHNIQUES) {
       );
       assert.ok(uke.hips.r[1] > uke.hips.l[1], "rolled onto the left side");
     });
+
+  test(`${tech.id}: uke lands along the line uke stood on, however far tori turned`, () => {
+    const flat = (v: V3) => unit([v[0], 0, v[2]]);
+    const facing = flat(solve(tech, 0).uke.F),
+      { uke } = solve(tech, tech.duration - 0.01),
+      // Thrown forward or swept backward, uke ends with the head where uke came from.
+      line = flat(sub(uke.pelvis, uke.neck)),
+      off = (Math.acos(Math.min(1, dot(facing, line))) * 180) / Math.PI;
+    assert.ok(off < 20, `body line ${off.toFixed(0)} degrees off uke's facing`);
+  });
 }
 
 test("osoto-gari: tori reaps uke's right leg with the right leg", () => {
