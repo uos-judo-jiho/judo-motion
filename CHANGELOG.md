@@ -2,6 +2,17 @@
 
 이 프로젝트의 주요 변경을 기록합니다. 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따르며, 1.0.0 전에는 기능 추가와 동작 변경에 minor, 수정에 patch를 올립니다.
 
+## [0.3.0](https://github.com/uos-judo-jiho/judo-motion/compare/v0.2.1...v0.3.0) - 2026-12-05
+
+### 추가
+
+- `@uos-judo-jiho/judo-motion/catalog`: 애니메이션을 재생하지 않는 화면(기술 목록, 필터, URL 검사)용 진입점. `<judo-motion>`을 등록하지 않고 렌더러와 키프레임도 불러오지 않아, 같은 항목을 기본 진입점에서 가져올 때(번들 66KB, gzip 22.5KB)보다 훨씬 작다(12KB, gzip 2.3KB). DOM 없는 서버에서도 쓸 수 있다. `TECHNIQUE_CATALOG`, `TECHNIQUE_CATEGORIES`, `TECHNIQUE_STATUS`, ID 목록, `isTechnique`·`isCharacter`·`isGi`를 제공한다. ([#28](https://github.com/uos-judo-jiho/judo-motion/pull/28))
+- `TECHNIQUE_BASES`: 변형의 기본 이름 목록(`o-uchi-gari`, `ko-uchi-gari`). 타입 `TechniqueBase`와 같은 값을 런타임에서 쓸 수 있다. ([#28](https://github.com/uos-judo-jiho/judo-motion/pull/28))
+
+### 변경
+
+- `TECHNIQUE_CATALOG`가 더 이상 키프레임에 의존하지 않고, `isTechnique`·`isCharacter`·`isGi`는 ID 목록만으로 판별한다. 결과는 이전과 같으며 기존 import도 그대로 동작한다. ([#28](https://github.com/uos-judo-jiho/judo-motion/pull/28))
+
 ## [0.2.1](https://github.com/uos-judo-jiho/judo-motion/compare/v0.2.0...v0.2.1) - 2026-12-05
 
 ### 수정
