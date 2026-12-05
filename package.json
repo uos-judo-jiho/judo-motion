@@ -1,6 +1,6 @@
 {
   "name": "@uos-judo-jiho/judo-motion",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "GPU pixel-art judo technique animations as a web component",
   "homepage": "https://github.com/uos-judo-jiho/judo-motion",
   "license": "MIT",
