@@ -104,7 +104,12 @@ const definitions = {
     provisionalKo: true,
   },
   "uki-goshi": { category: "koshi-waza", romaji: "Uki-goshi", ko: "허리띄기" },
-  "o-goshi": { category: "koshi-waza", romaji: "O-goshi", ko: "허리껴치기" },
+  "o-goshi": {
+    category: "koshi-waza",
+    romaji: "O-goshi",
+    ko: "허리껴치기",
+    since: "v0.2.0",
+  },
   "koshi-guruma": {
     category: "koshi-waza",
     romaji: "Koshi-guruma",
@@ -125,6 +130,7 @@ const definitions = {
     category: "koshi-waza",
     romaji: "Harai-goshi",
     ko: "허리후리기",
+    since: "v0.2.0",
   },
   "tsuri-goshi": {
     category: "koshi-waza",
@@ -172,6 +178,7 @@ const definitions = {
     category: "ashi-waza",
     romaji: "O-uchi-gari",
     ko: "안다리후리기",
+    since: "v0.2.0",
   },
   "ko-soto-gari": {
     category: "ashi-waza",
