@@ -2,6 +2,16 @@
 
 이 프로젝트의 주요 변경을 기록합니다. 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따르며, 1.0.0 전에는 기능 추가와 동작 변경에 minor, 수정에 patch를 올립니다.
 
+## [0.2.1](https://github.com/uos-judo-jiho/judo-motion/compare/v0.2.0...v0.2.1) - 2026-12-05
+
+### 수정
+
+- 업어치기·허리껴치기·허리후리기에서 받는 사람이 공격자의 225도 회전을 따라 화면 안쪽으로 돌아 떨어지던 문제를 고쳤다. 이제 허벅다리걸기처럼 원래 서 있던 방향 그대로 떨어지고, 공격자는 발을 11시 방향에 둔 채 상체만 메치는 쪽으로 따라 돈다. 0.2.0과 마무리 장면이 달라진다. ([#25](https://github.com/uos-judo-jiho/judo-motion/pull/25))
+
+### 기타
+
+- 돌아 들어가는 기술의 진입 키프레임과 안다리후리기·안뒤축걸기의 시작 자세를 공통으로 묶고, 디딘 발 미끄러짐·잡은 손 이탈·낙법 방향 테스트를 추가했다. 동작에는 영향이 없다. ([#25](https://github.com/uos-judo-jiho/judo-motion/pull/25), [#26](https://github.com/uos-judo-jiho/judo-motion/pull/26))
+
 ## [0.2.0](https://github.com/uos-judo-jiho/judo-motion/compare/v0.1.1...v0.2.0) - 2026-12-03
 
 ### 추가
