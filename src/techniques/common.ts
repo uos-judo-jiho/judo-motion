@@ -32,6 +32,17 @@ export const toriStand = (x: number): Pose => ({
   feet: feet([x - 4, -3], [x + 4, 3]),
 });
 
+/**
+ * Tori before an inside reap (o-uchi-gari, ko-uchi-gari): slightly lower than `toriStand(65)`, with
+ * the right foot a step nearer, so it has less far to go to get between uke's feet.
+ */
+export const INSIDE_REAP_TORI: Pose = {
+  p: [65, 22.6, 0],
+  yaw: 168,
+  lean: 5,
+  feet: feet([60, -3], [69, 3]),
+};
+
 export const opening = (uke: Pose, toriX: number): Key[] => {
   const tori = toriStand(toriX),
     grips = { toriGrip: KUMI, ukeGrip: KUMI };

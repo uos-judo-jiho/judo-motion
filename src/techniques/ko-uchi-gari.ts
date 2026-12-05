@@ -1,14 +1,16 @@
 import type { Pose } from "../core/rig";
 import type { Key, Technique } from "../core/scene";
-import { FALLEN, FINISH, KUMI, SLAP, backFall, feet } from "./common";
+import {
+  FALLEN,
+  FINISH,
+  INSIDE_REAP_TORI as tori,
+  KUMI,
+  SLAP,
+  backFall,
+  feet,
+} from "./common";
 
 // Same view as the reference footage: uke's right side faces the viewer, tori's reaping foot shows behind the heel.
-const tori: Pose = {
-  p: [65, 22.6, 0],
-  yaw: 168,
-  lean: 5,
-  feet: feet([60, -3], [69, 3]),
-};
 const uke: Pose = {
   p: [43, 22.7, 0.5],
   yaw: 10,

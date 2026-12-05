@@ -1,15 +1,17 @@
 import type { Pose } from "../core/rig";
 import type { Key, Technique } from "../core/scene";
-import { FALLEN, KUMI, SLAP, backFall, feet, grip } from "./common";
+import {
+  FALLEN,
+  INSIDE_REAP_TORI as tori,
+  KUMI,
+  SLAP,
+  backFall,
+  feet,
+  grip,
+} from "./common";
 
 // Same layout as ko-uchi-gari: uke's right side faces the viewer, so uke's left leg (the one reaped)
 // is the far one, and tori's right leg reaches it from between uke's feet.
-const tori: Pose = {
-  p: [65, 22.6, 0],
-  yaw: 168,
-  lean: 5,
-  feet: feet([60, -3], [69, 3]),
-};
 // Uke stands wide and nearly square, so tori's right leg has room between uke's feet.
 const uke: Pose = {
   p: [42, 23.2, 0.5],
