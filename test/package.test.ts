@@ -107,6 +107,8 @@ test("playable techniques expose their category without changing group or kind",
       ["ko-uchi-gari-v2", "ashi-waza", "발기술", "throw"],
       ["tomoe-nage", "ma-sutemi-waza", "누우며메치기", "throw"],
       ["kesa-gatame", "osaekomi-waza", "누르기", "osaekomi"],
+      ["yoko-shiho-gatame", "osaekomi-waza", "누르기", "osaekomi"],
+      ["kami-shiho-gatame", "osaekomi-waza", "누르기", "osaekomi"],
     ],
   );
   assert.equal(

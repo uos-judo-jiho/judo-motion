@@ -9,6 +9,8 @@ import type { Pair, Pose } from "./rig";
  * drawn: arm pulled over the opponent's shoulder / held: arm kept up by the opponent after landing
  * beside: arm drawn past the head toward an opponent who is also lying down
  * belt: under the opponent's left arm and round the waist, holding the back of the belt (o-goshi)
+ * belt-side: opponent's belt at the flank on the same side, round the outside of the arm (kami-shiho-gatame)
+ * neck-under: under the opponent's neck to the far shoulder / far-hip: between the legs to the belt at the far hip (yoko-shiho-gatame)
  * back: over the opponent's left shoulder, holding the back collar and upper back (틀어잡기, harai-goshi)
  */
 export type Grip =
@@ -23,6 +25,9 @@ export type Grip =
   | "back"
   | "back-collar"
   | "elbow-wrap"
+  | "belt-side"
+  | "neck-under"
+  | "far-hip"
   | "pinned-arm"
   | "rest"
   | "slap";

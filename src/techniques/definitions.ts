@@ -573,4 +573,6 @@ export const ANIMATION_CANONICAL_IDS: Readonly<
   "ko-uchi-gari-v2": "ko-uchi-gari",
   "tomoe-nage": "tomoe-nage",
   "kesa-gatame": "kesa-gatame",
+  "yoko-shiho-gatame": "yoko-shiho-gatame",
+  "kami-shiho-gatame": "kami-shiho-gatame",
 };
