@@ -213,6 +213,12 @@ function gripPoint(
       return other.at(4.2, -4.8, -1.5 * k);
     case "back":
       return other.at(11, -5, -1 * k);
+    case "belt-side":
+      return other.at(2.5, -1.5, 5.2 * k);
+    case "neck-under":
+      return other.at(14.8, -0.6, -3.6);
+    case "far-hip":
+      return other.at(-0.5, 0.8, -4.8);
     case "elbow-wrap":
       return opposite
         ? add(
@@ -325,6 +331,14 @@ export function assemble(
   const clasp =
     (a.toriGrip.l === "elbow-wrap" ? 1 - u : 0) +
     (b.toriGrip.l === "elbow-wrap" ? u : 0);
+  // Between the legs first, then out to the far hip.
+  const thread =
+    (a.toriGrip.r === "far-hip" ? 1 - u : 0) +
+    (b.toriGrip.r === "far-hip" ? u : 0);
+  // Through the gap between head and shoulder.
+  const cradle =
+    (a.toriGrip.l === "neck-under" ? 1 - u : 0) +
+    (b.toriGrip.l === "neck-under" ? u : 0);
   const toriArms = {
     r: solveArm(
       tori,
@@ -348,7 +362,12 @@ export function assemble(
                 direction: unit(sub(uke.at(15, 0, -5), tori.shoulders.r)),
                 weight: drape,
               }
-            : undefined,
+            : thread
+              ? {
+                  direction: unit(sub(uke.at(-7, 2, 1), tori.shoulders.r)),
+                  weight: thread,
+                }
+              : undefined,
       ot.twist.r[0],
     ),
     l: solveArm(
@@ -361,7 +380,12 @@ export function assemble(
             direction: unit(sub(add(right.b, uke.R, 5), tori.shoulders.l)),
             weight: clasp * 0.65,
           }
-        : undefined,
+        : cradle
+          ? {
+              direction: unit(sub(uke.at(17.5, 1, 4), tori.shoulders.l)),
+              weight: cradle,
+            }
+          : undefined,
       ot.twist.l[0],
     ),
   };

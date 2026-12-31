@@ -1,5 +1,7 @@
 import type { Technique } from "../core/scene";
 import { kesaGatame } from "./kesa-gatame";
+import { kamiShihoGatame } from "./kami-shiho-gatame";
+import { yokoShihoGatame } from "./yoko-shiho-gatame";
 import { oGoshi } from "./o-goshi";
 import { oUchiGariV1 } from "./o-uchi-gari";
 import { haraiGoshi } from "./harai-goshi";
@@ -22,6 +24,8 @@ export const TECHNIQUES: Technique[] = [
   koUchiGariV2,
   tomoeNage,
   kesaGatame,
+  yokoShihoGatame,
+  kamiShihoGatame,
 ];
 /** The technique a variant belongs to; its own id when it has none. */
 export const baseId = (t: Pick<Technique, "id" | "variant">): TechniqueName =>

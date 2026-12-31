@@ -10,6 +10,8 @@ export const TECHNIQUE_IDS = [
   "ko-uchi-gari-v2",
   "tomoe-nage",
   "kesa-gatame",
+  "yoko-shiho-gatame",
+  "kami-shiho-gatame",
 ] as const;
 export type TechniqueId = (typeof TECHNIQUE_IDS)[number];
 /** Base names that stand for their first variant. */
